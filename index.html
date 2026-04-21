@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Digital Wardrobe & Outfit Suggestor — A smart lifestyle app that manages your clothing inventory and suggests outfits based on weather, occasion, and style.">
+    <title>Digital Wardrobe — Smart Outfit Suggestor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ═══════════════ ANIMATED BACKGROUND ═══════════════ -->
+    <div class="bg-effects">
+        <div class="bg-orb orb-1"></div>
+        <div class="bg-orb orb-2"></div>
+        <div class="bg-orb orb-3"></div>
+        <div class="bg-orb orb-4"></div>
+        <div class="bg-grid"></div>
+    </div>
+
+    <!-- ═══════════════ HEADER ═══════════════ -->
+    <header id="app-header">
+        <div class="header-inner">
+            <div class="logo-section">
+                <div class="logo-mark">
+                    <span class="logo-emoji">👗</span>
+                    <div class="logo-ring"></div>
+                </div>
+                <div class="logo-text">
+                    <h1>Digital Wardrobe</h1>
+                    <p class="tagline">Smart Outfit Suggestions • Powered by Style</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="stat-chips">
+                    <div class="chip" id="chip-total"><span class="chip-val">0</span> Items</div>
+                    <div class="chip" id="chip-seasons"><span class="chip-val">0</span> Seasons</div>
+                    <div class="chip chip-accent" id="chip-outfits"><span class="chip-val">0</span> Outfits Made</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══════════════ NAVIGATION ═══════════════ -->
+    <nav id="app-nav">
+        <div class="nav-inner">
+            <div class="nav-track">
+                <div class="nav-indicator" id="nav-indicator"></div>
+                <button class="nav-btn active" data-tab="wardrobe" id="nav-wardrobe">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                    <span>My Wardrobe</span>
+                </button>
+                <button class="nav-btn" data-tab="add" id="nav-add">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>Add Item</span>
+                </button>
+                <button class="nav-btn" data-tab="suggest" id="nav-suggest">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>Get Outfit</span>
+                </button>
+                <button class="nav-btn" data-tab="stats" id="nav-stats">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    <span>Insights</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+    <main id="app-main">
+
+        <!-- ════════════════════ TAB: WARDROBE ════════════════════ -->
+        <section class="tab-panel active" id="tab-wardrobe">
+            <!-- Search & Filter Bar -->
+            <div class="toolbar">
+                <div class="search-box" id="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" id="search-input" placeholder="Search your wardrobe..." autocomplete="off">
+                </div>
+                <div class="toolbar-right">
+                    <div class="view-toggle" id="view-toggle">
+                        <button class="vt-btn active" data-view="grid" title="Grid View">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                        </button>
+                        <button class="vt-btn" data-view="list" title="List View">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+                        </button>
+                    </div>
+                    <select id="sort-select" class="sort-select">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="name">Name A-Z</option>
+                        <option value="type">By Type</option>
+                        <option value="season">By Season</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Season Filter -->
+            <div class="filter-bar" id="filter-bar">
+                <button class="pill active" data-filter="all">All</button>
+                <button class="pill" data-filter="Summer">☀️ Summer</button>
+                <button class="pill" data-filter="Winter">❄️ Winter</button>
+                <button class="pill" data-filter="Spring">🌸 Spring</button>
+                <button class="pill" data-filter="Autumn">🍂 Autumn</button>
+                <button class="pill" data-filter="All Seasons">🔄 All Seasons</button>
+                <span class="filter-divider"></span>
+                <button class="pill" data-filter="top">👕 Tops</button>
+                <button class="pill" data-filter="bottom">👖 Bottoms</button>
+                <button class="pill" data-filter="outerwear">🧥 Outerwear</button>
+                <button class="pill" data-filter="footwear">👟 Footwear</button>
+                <button class="pill" data-filter="accessory">🎒 Accessories</button>
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state">
+                <div class="empty-visual">
+                    <div class="empty-hanger">
+                        <div class="hanger-hook"></div>
+                        <div class="hanger-body"></div>
+                    </div>
+                </div>
+                <h3>Your wardrobe is empty!</h3>
+                <p>Add some clothes to get started with smart outfit suggestions.</p>
+                <button class="btn-primary" onclick="switchTab('add')">
+                    <span>➕</span> Add Your First Item
+                </button>
+            </div>
+
+            <!-- Clothes Grid -->
+            <div class="clothes-grid grid-view" id="clothes-grid"></div>
+            <div class="results-count" id="results-count"></div>
+        </section>
+
+        <!-- ════════════════════ TAB: ADD CLOTHING ════════════════════ -->
+        <section class="tab-panel" id="tab-add">
+            <div class="form-layout">
+                <!-- Form -->
+                <div class="form-card glass-card">
+                    <div class="form-header">
+                        <h2>Add New Item</h2>
+                        <p>Build your wardrobe piece by piece</p>
+                    </div>
+
+                    <!-- Step 1: Type -->
+                    <div class="form-section">
+                        <label class="form-label">
+                            <span class="label-step">1</span> What type of clothing?
+                        </label>
+                        <div class="type-selector" id="type-selector">
+                            <div class="type-group">
+                                <span class="type-group-label">Tops</span>
+                                <div class="type-row">
+                                    <button class="type-chip selected" data-type="TShirt" data-cat="top"><span>👕</span> T-Shirt</button>
+                                    <button class="type-chip" data-type="Shirt" data-cat="top"><span>👔</span> Shirt</button>
+                                    <button class="type-chip" data-type="Polo" data-cat="top"><span>🎽</span> Polo</button>
+                                    <button class="type-chip" data-type="TankTop" data-cat="top"><span>🦺</span> Tank Top</button>
+                                    <button class="type-chip" data-type="Sweater" data-cat="top"><span>🧶</span> Sweater</button>
+                                    <button class="type-chip" data-type="Blouse" data-cat="top"><span>👚</span> Blouse</button>
+                                </div>
+                            </div>
+                            <div class="type-group">
+                                <span class="type-group-label">Bottoms</span>
+                                <div class="type-row">
+                                    <button class="type-chip" data-type="Jeans" data-cat="bottom"><span>👖</span> Jeans</button>
+                                    <button class="type-chip" data-type="Shorts" data-cat="bottom"><span>🩳</span> Shorts</button>
+                                    <button class="type-chip" data-type="Trousers" data-cat="bottom"><span>👖</span> Trousers</button>
+                                    <button class="type-chip" data-type="Skirt" data-cat="bottom"><span>🩱</span> Skirt</button>
+                                    <button class="type-chip" data-type="TrackPants" data-cat="bottom"><span>🏃</span> Tracks</button>
+                                </div>
+                            </div>
+                            <div class="type-group">
+                                <span class="type-group-label">Outerwear</span>
+                                <div class="type-row">
+                                    <button class="type-chip" data-type="Jacket" data-cat="outerwear"><span>🧥</span> Jacket</button>
+                                    <button class="type-chip" data-type="Hoodie" data-cat="outerwear"><span>🏷️</span> Hoodie</button>
+                                    <button class="type-chip" data-type="Blazer" data-cat="outerwear"><span>🤵</span> Blazer</button>
+                                    <button class="type-chip" data-type="Coat" data-cat="outerwear"><span>🧥</span> Coat</button>
+                                    <button class="type-chip" data-type="Windbreaker" data-cat="outerwear"><span>🌬️</span> Windbreaker</button>
+                                    <button class="type-chip" data-type="Raincoat" data-cat="outerwear"><span>🌧️</span> Raincoat</button>
+                                </div>
+                            </div>
+                            <div class="type-group">
+                                <span class="type-group-label">Footwear & Accessories</span>
+                                <div class="type-row">
+                                    <button class="type-chip" data-type="Sneakers" data-cat="footwear"><span>👟</span> Sneakers</button>
+                                    <button class="type-chip" data-type="Boots" data-cat="footwear"><span>🥾</span> Boots</button>
+                                    <button class="type-chip" data-type="Sandals" data-cat="footwear"><span>🩴</span> Sandals</button>
+                                    <button class="type-chip" data-type="FormalShoes" data-cat="footwear"><span>👞</span> Formal</button>
+                                    <button class="type-chip" data-type="Cap" data-cat="accessory"><span>🧢</span> Cap</button>
+                                    <button class="type-chip" data-type="Scarf" data-cat="accessory"><span>🧣</span> Scarf</button>
+                                    <button class="type-chip" data-type="Sunglasses" data-cat="accessory"><span>🕶️</span> Shades</button>
+                                    <button class="type-chip" data-type="Umbrella" data-cat="accessory"><span>☂️</span> Umbrella</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Details -->
+                    <div class="form-section">
+                        <label class="form-label">
+                            <span class="label-step">2</span> Item details
+                        </label>
+                        <div class="input-row">
+                            <div class="input-group">
+                                <input type="text" id="input-name" placeholder="Name (e.g., Blue Oxford)" autocomplete="off">
+                                <span class="input-hint">Give it a descriptive name</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Color -->
+                    <div class="form-section">
+                        <label class="form-label">
+                            <span class="label-step">3</span> Color
+                        </label>
+                        <div class="color-picker-section">
+                            <div class="color-swatches" id="color-swatches">
+                                <button class="swatch" data-color="Black" style="--sw:#1a1a2e" title="Black"></button>
+                                <button class="swatch" data-color="White" style="--sw:#f0f0f0" title="White"></button>
+                                <button class="swatch" data-color="Navy" style="--sw:#1a3a5c" title="Navy"></button>
+                                <button class="swatch" data-color="Blue" style="--sw:#4a90d9" title="Blue"></button>
+                                <button class="swatch" data-color="Sky Blue" style="--sw:#7ec8e3" title="Sky Blue"></button>
+                                <button class="swatch" data-color="Red" style="--sw:#d94a4a" title="Red"></button>
+                                <button class="swatch" data-color="Maroon" style="--sw:#6b2c3e" title="Maroon"></button>
+                                <button class="swatch" data-color="Green" style="--sw:#4a9e6e" title="Green"></button>
+                                <button class="swatch" data-color="Olive" style="--sw:#6b8e23" title="Olive"></button>
+                                <button class="swatch" data-color="Grey" style="--sw:#8a8a9a" title="Grey"></button>
+                                <button class="swatch" data-color="Beige" style="--sw:#d4c5a9" title="Beige"></button>
+                                <button class="swatch" data-color="Brown" style="--sw:#8b6c42" title="Brown"></button>
+                                <button class="swatch" data-color="Pink" style="--sw:#e88aaf" title="Pink"></button>
+                                <button class="swatch" data-color="Purple" style="--sw:#9b59b6" title="Purple"></button>
+                                <button class="swatch" data-color="Yellow" style="--sw:#e8d44d" title="Yellow"></button>
+                                <button class="swatch" data-color="Orange" style="--sw:#e8944d" title="Orange"></button>
+                                <button class="swatch" data-color="Teal" style="--sw:#2d9e9e" title="Teal"></button>
+                                <button class="swatch" data-color="Coral" style="--sw:#e87461" title="Coral"></button>
+                            </div>
+                            <input type="text" id="input-color" placeholder="Or type a custom color...">
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Season -->
+                    <div class="form-section">
+                        <label class="form-label">
+                            <span class="label-step">4</span> Best for which season?
+                        </label>
+                        <div class="season-picker" id="season-picker">
+                            <button class="season-chip selected" data-season="Summer"><span>☀️</span> Summer</button>
+                            <button class="season-chip" data-season="Winter"><span>❄️</span> Winter</button>
+                            <button class="season-chip" data-season="Spring"><span>🌸</span> Spring</button>
+                            <button class="season-chip" data-season="Autumn"><span>🍂</span> Autumn</button>
+                            <button class="season-chip" data-season="All Seasons"><span>🔄</span> All Seasons</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 5: Formality -->
+                    <div class="form-section">
+                        <label class="form-label">
+                            <span class="label-step">5</span> Formality level
+                        </label>
+                        <div class="formality-picker" id="formality-picker">
+                            <button class="formality-chip selected" data-formality="casual">😎 Casual</button>
+                            <button class="formality-chip" data-formality="smart-casual">🧑‍💼 Smart Casual</button>
+                            <button class="formality-chip" data-formality="formal">👔 Formal</button>
+                            <button class="formality-chip" data-formality="sport">🏃 Sport</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 6: Properties -->
+                    <div class="form-section">
+                        <label class="form-label">
+                            <span class="label-step">6</span> Special properties
+                        </label>
+                        <div class="toggle-row" id="toggle-row">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="chk-waterproof">
+                                <span class="toggle-track"></span>
+                                <span class="toggle-label">🌧️ Waterproof</span>
+                            </label>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="chk-windproof">
+                                <span class="toggle-track"></span>
+                                <span class="toggle-label">🌬️ Windproof</span>
+                            </label>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="chk-uv">
+                                <span class="toggle-track"></span>
+                                <span class="toggle-label">☀️ UV Protection</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Submit -->
+                    <button class="btn-primary btn-full btn-glow" id="btn-add" onclick="addClothing()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add to Wardrobe
+                    </button>
+                </div>
+
+                <!-- Live Preview -->
+                <aside class="preview-panel glass-card">
+                    <span class="preview-badge">LIVE PREVIEW</span>
+                    <div class="preview-card-inner" id="preview-inner">
+                        <div class="preview-icon" id="preview-icon">👕</div>
+                        <div class="preview-info">
+                            <h4 id="preview-name">Your Item Name</h4>
+                            <div class="preview-tags">
+                                <span class="ptag" id="preview-color"><span class="pswatch" id="preview-swatch"></span>Color</span>
+                                <span class="ptag" id="preview-season">☀️ Season</span>
+                                <span class="ptag" id="preview-formality">😎 Casual</span>
+                            </div>
+                            <div class="preview-props" id="preview-props"></div>
+                        </div>
+                    </div>
+                    <div class="preview-temp-range" id="preview-temp">
+                        <span class="ptr-label">Temperature Range</span>
+                        <div class="ptr-bar">
+                            <div class="ptr-fill" id="ptr-fill"></div>
+                        </div>
+                        <span class="ptr-vals" id="ptr-vals">22°C+</span>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- ════════════════════ TAB: OUTFIT SUGGESTION ════════════════════ -->
+        <section class="tab-panel" id="tab-suggest">
+            <div class="suggest-layout">
+                <!-- Weather Input Card -->
+                <div class="weather-card glass-card">
+                    <h2>Set the Conditions</h2>
+                    <p class="card-subtitle">We'll find the perfect outfit for you</p>
+
+                    <!-- Temperature -->
+                    <div class="weather-section">
+                        <label class="ws-label">Temperature</label>
+                        <div class="temp-hero">
+                            <span class="temp-icon" id="temp-icon">🌤️</span>
+                            <div class="temp-number">
+                                <span class="temp-val" id="temp-val">22</span>
+                                <span class="temp-deg">°C</span>
+                            </div>
+                        </div>
+                        <input type="range" id="temp-slider" min="-10" max="50" value="22" class="range-slider">
+                        <div class="range-labels">
+                            <span>❄️ -10°C</span>
+                            <span class="temp-desc" id="temp-desc">Warm & Pleasant</span>
+                            <span>🔥 50°C</span>
+                        </div>
+                    </div>
+
+                    <!-- Weather Conditions -->
+                    <div class="weather-section">
+                        <label class="ws-label">Weather Conditions</label>
+                        <div class="condition-grid" id="condition-grid">
+                            <button class="cond-btn active" data-cond="clear">
+                                <span class="cond-icon">☀️</span>
+                                <span>Clear</span>
+                            </button>
+                            <button class="cond-btn" data-cond="rainy">
+                                <span class="cond-icon">🌧️</span>
+                                <span>Rainy</span>
+                            </button>
+                            <button class="cond-btn" data-cond="windy">
+                                <span class="cond-icon">🌬️</span>
+                                <span>Windy</span>
+                            </button>
+                            <button class="cond-btn" data-cond="snowy">
+                                <span class="cond-icon">🌨️</span>
+                                <span>Snowy</span>
+                            </button>
+                            <button class="cond-btn" data-cond="humid">
+                                <span class="cond-icon">💧</span>
+                                <span>Humid</span>
+                            </button>
+                            <button class="cond-btn" data-cond="cloudy">
+                                <span class="cond-icon">☁️</span>
+                                <span>Cloudy</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Occasion -->
+                    <div class="weather-section">
+                        <label class="ws-label">What's the Occasion?</label>
+                        <div class="occasion-grid" id="occasion-grid">
+                            <button class="occ-btn active" data-occ="casual">
+                                <span class="occ-icon">😎</span>
+                                <span class="occ-name">Casual</span>
+                                <span class="occ-desc">Everyday wear</span>
+                            </button>
+                            <button class="occ-btn" data-occ="smart-casual">
+                                <span class="occ-icon">🧑‍💼</span>
+                                <span class="occ-name">Smart Casual</span>
+                                <span class="occ-desc">Office or dinner</span>
+                            </button>
+                            <button class="occ-btn" data-occ="formal">
+                                <span class="occ-icon">👔</span>
+                                <span class="occ-name">Formal</span>
+                                <span class="occ-desc">Business or events</span>
+                            </button>
+                            <button class="occ-btn" data-occ="sport">
+                                <span class="occ-icon">🏃</span>
+                                <span class="occ-name">Sport</span>
+                                <span class="occ-desc">Gym or outdoors</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary btn-full btn-glow" id="btn-suggest" onclick="suggestOutfit()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        Suggest My Outfit
+                    </button>
+                </div>
+
+                <!-- Outfit Result -->
+                <div class="outfit-output" id="outfit-output">
+                    <!-- Placeholder -->
+                    <div class="outfit-placeholder" id="outfit-placeholder">
+                        <div class="placeholder-visual">
+                            <div class="ph-circle"><span>🎯</span></div>
+                        </div>
+                        <h3>Ready to style you</h3>
+                        <p>Set the weather conditions and click "Suggest My Outfit"</p>
+                    </div>
+
+                    <!-- Result (hidden initially) -->
+                    <div class="outfit-result hidden" id="outfit-result">
+                        <div class="outfit-header">
+                            <h2>Your Outfit</h2>
+                            <div class="outfit-score" id="outfit-score">
+                                <span class="score-label">Match</span>
+                                <span class="score-val">98%</span>
+                            </div>
+                        </div>
+                        <div class="outfit-stack" id="outfit-stack"></div>
+                        <div class="outfit-footer">
+                            <button class="btn-outline" onclick="suggestOutfit()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                Try Another
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- No Match -->
+                    <div class="no-match hidden" id="no-match">
+                        <div class="ph-circle"><span>😕</span></div>
+                        <h3>No matching clothes!</h3>
+                        <p>Your wardrobe doesn't have items for these conditions. Try adding more clothes.</p>
+                        <button class="btn-primary" onclick="switchTab('add')">➕ Add Clothes</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ════════════════════ TAB: STATS/INSIGHTS ════════════════════ -->
+        <section class="tab-panel" id="tab-stats">
+            <div class="stats-layout">
+                <div class="stats-hero glass-card">
+                    <h2>Wardrobe Insights</h2>
+                    <p class="card-subtitle">A breakdown of your style</p>
+                    <div class="stats-grid" id="stats-grid">
+                        <div class="stat-card">
+                            <div class="sc-icon">👕</div>
+                            <div class="sc-num" id="sc-tops">0</div>
+                            <div class="sc-label">Tops</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="sc-icon">👖</div>
+                            <div class="sc-num" id="sc-bottoms">0</div>
+                            <div class="sc-label">Bottoms</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="sc-icon">🧥</div>
+                            <div class="sc-num" id="sc-outerwear">0</div>
+                            <div class="sc-label">Outerwear</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="sc-icon">👟</div>
+                            <div class="sc-num" id="sc-footwear">0</div>
+                            <div class="sc-label">Footwear</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="sc-icon">🎒</div>
+                            <div class="sc-num" id="sc-accessories">0</div>
+                            <div class="sc-label">Accessories</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="sc-icon">🎯</div>
+                            <div class="sc-num" id="sc-outfits">0</div>
+                            <div class="sc-label">Outfits Made</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-row">
+                    <div class="chart-card glass-card">
+                        <h3>By Season</h3>
+                        <div class="bar-chart" id="chart-season"></div>
+                    </div>
+                    <div class="chart-card glass-card">
+                        <h3>By Formality</h3>
+                        <div class="bar-chart" id="chart-formality"></div>
+                    </div>
+                </div>
+
+                <div class="chart-card glass-card color-dist-card">
+                    <h3>Color Distribution</h3>
+                    <div class="color-dist" id="color-dist"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══════════════ DELETE MODAL ═══════════════ -->
+    <div class="modal-backdrop hidden" id="delete-modal">
+        <div class="modal glass-card">
+            <div class="modal-emoji">🗑️</div>
+            <h3>Remove this item?</h3>
+            <p id="modal-item-name"></p>
+            <div class="modal-btns">
+                <button class="btn-outline" onclick="closeModal()">Cancel</button>
+                <button class="btn-danger" id="btn-confirm-delete">Remove</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ TOAST ═══════════════ -->
+    <div class="toast" id="toast">
+        <span class="toast-icon" id="toast-icon">✓</span>
+        <span class="toast-msg" id="toast-msg"></span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
