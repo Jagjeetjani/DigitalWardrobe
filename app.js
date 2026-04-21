@@ -1,19 +1,387 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   DIGITAL WARDROBE v2 — Application Logic
+   DIGITAL WARDROBE v3 — ULTRA-PREMIUM Application Logic
+   
+   Advanced JS Techniques Demonstrated:
+   ─ Interactive Particle System (Canvas API + Mouse Tracking)
+   ─ Intersection Observer for scroll-triggered reveal animations
+   ─ 3D Tilt Effect with perspective transforms (vanilla tilt)
+   ─ Magnetic Button hover effect
+   ─ Typewriter text animation
+   ─ Animated Counter (counting up numbers)
+   ─ Spring Physics for smooth UI interactions
+   ─ Confetti Cannon (Canvas particle explosion)
+   ─ Animated Donut Chart (Canvas 2D arc rendering)
+   ─ RequestAnimationFrame game loop for 60fps rendering
+   ─ Debounced search with input buffering
    
    C++ Concept Mapping:
      • Polymorphism → JS class inheritance with overridden isAppropriate()
      • unordered_map → wardrobe array + season/type grouping
      • File Handling → LocalStorage persistence
-   
-   New Features:
-     • 25+ clothing types across 5 categories
-     • Weather conditions (rain, wind, snow, humid) affect suggestions
-     • Occasion-based filtering (casual, formal, sport, smart-casual)
-     • Formality levels · Waterproof/windproof properties
-     • Color harmony scoring · Search/sort/filter
-     • Wardrobe insights dashboard
    ═══════════════════════════════════════════════════════════════════════════ */
+
+// ═══════════════════════════════════════════════
+// PARTICLE SYSTEM — Interactive canvas background
+// ═══════════════════════════════════════════════
+class ParticleSystem {
+    constructor(canvasId) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.mouse = { x: -1000, y: -1000 };
+        this.maxParticles = 80;
+        this.connectionDistance = 150;
+        this.mouseRadius = 200;
+        this.resize();
+        this.init();
+        this.bindEvents();
+        this.animate();
+    }
+
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+
+    init() {
+        this.particles = [];
+        for (let i = 0; i < this.maxParticles; i++) {
+            this.particles.push({
+                x: Math.random() * this.canvas.width,
+                y: Math.random() * this.canvas.height,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: (Math.random() - 0.5) * 0.5,
+                radius: Math.random() * 2 + 0.5,
+                opacity: Math.random() * 0.5 + 0.1,
+                hue: Math.random() > 0.5 ? 271 : 187 // purple or cyan
+            });
+        }
+    }
+
+    bindEvents() {
+        window.addEventListener('resize', () => this.resize());
+        document.addEventListener('mousemove', e => {
+            this.mouse.x = e.clientX;
+            this.mouse.y = e.clientY;
+        });
+    }
+
+    animate() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        
+        this.particles.forEach((p, i) => {
+            // Move
+            p.x += p.vx;
+            p.y += p.vy;
+
+            // Wrap around
+            if (p.x < 0) p.x = this.canvas.width;
+            if (p.x > this.canvas.width) p.x = 0;
+            if (p.y < 0) p.y = this.canvas.height;
+            if (p.y > this.canvas.height) p.y = 0;
+
+            // Mouse interaction — gentle push
+            const dx = p.x - this.mouse.x;
+            const dy = p.y - this.mouse.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < this.mouseRadius) {
+                const force = (this.mouseRadius - dist) / this.mouseRadius * 0.5;
+                p.x += (dx / dist) * force;
+                p.y += (dy / dist) * force;
+            }
+
+            // Draw particle
+            this.ctx.beginPath();
+            this.ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            this.ctx.fillStyle = `hsla(${p.hue}, 70%, 65%, ${p.opacity})`;
+            this.ctx.fill();
+
+            // Connect nearby particles
+            for (let j = i + 1; j < this.particles.length; j++) {
+                const p2 = this.particles[j];
+                const d = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+                if (d < this.connectionDistance) {
+                    const alpha = (1 - d / this.connectionDistance) * 0.08;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(p.x, p.y);
+                    this.ctx.lineTo(p2.x, p2.y);
+                    this.ctx.strokeStyle = `rgba(168, 85, 247, ${alpha})`;
+                    this.ctx.lineWidth = 0.5;
+                    this.ctx.stroke();
+                }
+            }
+        });
+
+        requestAnimationFrame(() => this.animate());
+    }
+}
+
+// ═══════════════════════════════════════════════
+// CONFETTI SYSTEM — Celebration particles
+// ═══════════════════════════════════════════════
+class ConfettiSystem {
+    constructor(canvasId) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+        this.colors = ['#a855f7', '#22d3ee', '#ec4899', '#f59e0b', '#34d399', '#6366f1', '#ef4444'];
+        this.animating = false;
+        window.addEventListener('resize', () => {
+            this.canvas.width = window.innerWidth;
+            this.canvas.height = window.innerHeight;
+        });
+    }
+
+    burst(x, y, count = 60) {
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+            const velocity = Math.random() * 8 + 4;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(angle) * velocity,
+                vy: Math.sin(angle) * velocity - Math.random() * 3,
+                color: this.colors[Math.floor(Math.random() * this.colors.length)],
+                size: Math.random() * 8 + 3,
+                rotation: Math.random() * 360,
+                rotSpeed: (Math.random() - 0.5) * 12,
+                gravity: 0.12,
+                friction: 0.99,
+                opacity: 1,
+                shape: Math.random() > 0.5 ? 'rect' : 'circle'
+            });
+        }
+        if (!this.animating) this.animate();
+    }
+
+    animate() {
+        this.animating = true;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.particles.forEach(p => {
+            p.vy += p.gravity;
+            p.vx *= p.friction;
+            p.vy *= p.friction;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rotation += p.rotSpeed;
+            p.opacity -= 0.008;
+
+            this.ctx.save();
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate((p.rotation * Math.PI) / 180);
+            this.ctx.globalAlpha = Math.max(0, p.opacity);
+            this.ctx.fillStyle = p.color;
+
+            if (p.shape === 'rect') {
+                this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            } else {
+                this.ctx.beginPath();
+                this.ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+            this.ctx.restore();
+        });
+
+        this.particles = this.particles.filter(p => p.opacity > 0 && p.y < this.canvas.height + 50);
+
+        if (this.particles.length > 0) {
+            requestAnimationFrame(() => this.animate());
+        } else {
+            this.animating = false;
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════
+// 3D TILT EFFECT — Premium card hover
+// ═══════════════════════════════════════════════
+class TiltEffect {
+    static apply(element, intensity = 8) {
+        element.addEventListener('mousemove', e => {
+            const rect = element.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width;
+            const y = (e.clientY - rect.top) / rect.height;
+            const rotateX = (0.5 - y) * intensity;
+            const rotateY = (x - 0.5) * intensity;
+            element.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+            
+            // Update glow position
+            element.style.setProperty('--mouse-x', `${x * 100}%`);
+            element.style.setProperty('--mouse-y', `${y * 100}%`);
+        });
+        element.addEventListener('mouseleave', () => {
+            element.style.transform = 'perspective(800px) rotateX(0) rotateY(0) scale(1)';
+        });
+    }
+}
+
+// ═══════════════════════════════════════════════
+// MAGNETIC BUTTON EFFECT
+// ═══════════════════════════════════════════════
+class MagneticButton {
+    static apply(el, strength = 0.3) {
+        el.addEventListener('mousemove', e => {
+            const rect = el.getBoundingClientRect();
+            const x = e.clientX - rect.left - rect.width / 2;
+            const y = e.clientY - rect.top - rect.height / 2;
+            el.style.transform = `translate(${x * strength}px, ${y * strength}px)`;
+        });
+        el.addEventListener('mouseleave', () => {
+            el.style.transform = '';
+            el.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            setTimeout(() => el.style.transition = '', 400);
+        });
+    }
+}
+
+// ═══════════════════════════════════════════════
+// TYPEWRITER EFFECT
+// ═══════════════════════════════════════════════
+class Typewriter {
+    constructor(elementId, texts, speed = 80, pause = 2000) {
+        this.element = document.getElementById(elementId);
+        this.texts = texts;
+        this.speed = speed;
+        this.pause = pause;
+        this.textIndex = 0;
+        this.charIndex = 0;
+        this.deleting = false;
+        this.tick();
+    }
+
+    tick() {
+        const current = this.texts[this.textIndex];
+        
+        if (this.deleting) {
+            this.charIndex--;
+        } else {
+            this.charIndex++;
+        }
+
+        this.element.textContent = current.substring(0, this.charIndex);
+
+        let delta = this.speed;
+
+        if (!this.deleting && this.charIndex === current.length) {
+            delta = this.pause;
+            this.deleting = true;
+        } else if (this.deleting && this.charIndex === 0) {
+            this.deleting = false;
+            this.textIndex = (this.textIndex + 1) % this.texts.length;
+            delta = 500;
+        } else if (this.deleting) {
+            delta = 40;
+        }
+
+        setTimeout(() => this.tick(), delta);
+    }
+}
+
+// ═══════════════════════════════════════════════
+// ANIMATED COUNTER
+// ═══════════════════════════════════════════════
+class AnimatedCounter {
+    static animate(element, target, duration = 800) {
+        const start = parseInt(element.textContent) || 0;
+        if (start === target) return;
+        const startTime = performance.now();
+        
+        function update(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            // Ease out cubic
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const current = Math.round(start + (target - start) * eased);
+            element.textContent = current;
+            if (progress < 1) requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+    }
+}
+
+// ═══════════════════════════════════════════════
+// INTERSECTION OBSERVER — Scroll reveal
+// ═══════════════════════════════════════════════
+class ScrollReveal {
+    constructor() {
+        this.observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry, i) => {
+                if (entry.isIntersecting) {
+                    setTimeout(() => {
+                        entry.target.classList.add('revealed');
+                    }, i * 100);
+                    this.observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+    }
+
+    observe(selector) {
+        document.querySelectorAll(selector).forEach(el => this.observer.observe(el));
+    }
+}
+
+// ═══════════════════════════════════════════════
+// ANIMATED DONUT CHART (Canvas 2D)
+// ═══════════════════════════════════════════════
+class DonutChart {
+    static draw(canvasId, data, colors) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const size = canvas.width;
+        const center = size / 2;
+        const radius = size / 2 - 20;
+        const lineWidth = 24;
+        const total = Object.values(data).reduce((a, b) => a + b, 0);
+        
+        ctx.clearRect(0, 0, size, size);
+        
+        if (total === 0) {
+            // Draw empty ring
+            ctx.beginPath();
+            ctx.arc(center, center, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+            
+            ctx.font = '500 12px Outfit';
+            ctx.fillStyle = '#55556e';
+            ctx.textAlign = 'center';
+            ctx.fillText('No data', center, center + 4);
+            return;
+        }
+
+        let startAngle = -Math.PI / 2;
+        const entries = Object.entries(data);
+        
+        entries.forEach(([label, value], i) => {
+            const sliceAngle = (value / total) * Math.PI * 2;
+            const endAngle = startAngle + sliceAngle;
+            
+            ctx.beginPath();
+            ctx.arc(center, center, radius, startAngle, endAngle);
+            ctx.strokeStyle = colors[i % colors.length];
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            
+            startAngle = endAngle + 0.03; // Small gap
+        });
+
+        // Center text
+        ctx.font = '800 24px "Space Grotesk"';
+        ctx.fillStyle = '#f4f4fb';
+        ctx.textAlign = 'center';
+        ctx.fillText(total, center, center + 4);
+        ctx.font = '400 10px Outfit';
+        ctx.fillStyle = '#8888a8';
+        ctx.fillText('items', center, center + 18);
+    }
+}
 
 // ═══════════════════════════════════════════════
 // CLOTHING CLASS HIERARCHY
@@ -244,6 +612,9 @@ let currentSearch = '';
 let currentSort = 'newest';
 let currentView = 'grid';
 
+// Systems
+let particleSystem, confettiSystem, scrollReveal;
+
 const colorHex = {
     'black':'#1a1a2e','white':'#f0f0f0','navy':'#1a3a5c','blue':'#4a90d9',
     'sky blue':'#7ec8e3','red':'#d94a4a','maroon':'#6b2c3e','green':'#4a9e6e',
@@ -256,18 +627,19 @@ const colorHex = {
 const getHex = c => colorHex[c.toLowerCase().trim()] || '#8a8a9a';
 const seasonEmoji = { 'Summer':'☀️','Winter':'❄️','Spring':'🌸','Autumn':'🍂','All Seasons':'🔄' };
 const barColors = ['#a855f7','#22d3ee','#ec4899','#f59e0b','#34d399','#6366f1'];
+const donutColors = ['#a855f7','#22d3ee','#ec4899','#f59e0b','#34d399','#6366f1'];
 
 // ═══════════════════════════════════════════════
 // PERSISTENCE (mirrors C++ file handling)
 // ═══════════════════════════════════════════════
-const SKEY = 'dw2_wardrobe';
-const OKEY = 'dw2_outfits';
+const SKEY = 'dw3_wardrobe';
+const OKEY = 'dw3_outfits';
 
 function save() {
     const data = wardrobe.map(i => ({
         cat: i.getCategory(), name: i.name, color: i.color, season: i.season,
         formality: i.formality, waterproof: i.waterproof, windproof: i.windproof,
-        uvProtection: i.uvProtection, id: i.id, createdAt: i.createdAt
+        uvProtection: i.uvProtection, favorite: i.favorite || false, id: i.id, createdAt: i.createdAt
     }));
     localStorage.setItem(SKEY, JSON.stringify(data));
     localStorage.setItem(OKEY, outfitCount);
@@ -286,6 +658,7 @@ function load() {
             item.waterproof = d.waterproof || false;
             item.windproof = d.windproof || false;
             item.uvProtection = d.uvProtection || false;
+            item.favorite = d.favorite || false;
             wardrobe.push(item);
         });
         outfitCount = parseInt(localStorage.getItem(OKEY)) || 0;
@@ -301,15 +674,25 @@ function switchTab(name) {
     document.getElementById(`tab-${name}`).classList.add('active');
     if (name === 'stats') renderStats();
     if (name === 'wardrobe') renderWardrobe();
+    
+    // Re-observe reveal elements in the new tab
+    setTimeout(() => scrollReveal?.observe('.reveal-up:not(.revealed)'), 50);
 }
-document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+document.querySelectorAll('.nav-btn').forEach(b => {
+    b.addEventListener('click', () => switchTab(b.dataset.tab));
+    // Ripple position tracking
+    b.addEventListener('mousemove', e => {
+        const rect = b.getBoundingClientRect();
+        b.querySelector('.nav-ripple')?.style.setProperty('--rx', `${((e.clientX - rect.left) / rect.width) * 100}%`);
+        b.querySelector('.nav-ripple')?.style.setProperty('--ry', `${((e.clientY - rect.top) / rect.height) * 100}%`);
+    });
+});
 
 // ═══════════════════════════════════════════════
 // WARDROBE RENDERING
 // ═══════════════════════════════════════════════
 function getFilteredItems() {
     let items = [...wardrobe];
-    // Search
     if (currentSearch) {
         const q = currentSearch.toLowerCase();
         items = items.filter(i =>
@@ -319,13 +702,9 @@ function getFilteredItems() {
             i.season.toLowerCase().includes(q)
         );
     }
-    // Filter
     if (currentFilter !== 'all') {
-        items = items.filter(i =>
-            i.season === currentFilter || i.type === currentFilter
-        );
+        items = items.filter(i => i.season === currentFilter || i.type === currentFilter);
     }
-    // Sort
     switch(currentSort) {
         case 'oldest': items.sort((a,b) => a.createdAt - b.createdAt); break;
         case 'name': items.sort((a,b) => a.name.localeCompare(b.name)); break;
@@ -365,6 +744,7 @@ function renderWardrobe() {
                     <div class="card-top">
                         <span class="card-emoji">${item.getIcon()}</span>
                         <div class="card-actions">
+                            <button class="card-act card-fav ${item.favorite ? 'is-fav' : ''}" onclick="event.stopPropagation();toggleFavorite('${item.id}')" title="Favorite">${item.favorite ? '❤️' : '🤍'}</button>
                             <button class="card-act" onclick="confirmDelete('${item.id}')" title="Remove">✕</button>
                         </div>
                     </div>
@@ -380,21 +760,41 @@ function renderWardrobe() {
                 </div>`;
             }).join('');
             count.textContent = `Showing ${items.length} of ${wardrobe.length} items`;
+            
+            // Apply 3D tilt to cards
+            requestAnimationFrame(() => {
+                document.querySelectorAll('.clothing-card').forEach(card => {
+                    card.addEventListener('mousemove', e => {
+                        const rect = card.getBoundingClientRect();
+                        card.style.setProperty('--mouse-x', `${((e.clientX - rect.left) / rect.width) * 100}%`);
+                        card.style.setProperty('--mouse-y', `${((e.clientY - rect.top) / rect.height) * 100}%`);
+                    });
+                });
+            });
         }
     }
     updateChips();
+    updateHeaderDashboard();
 }
 
 function updateChips() {
-    document.querySelector('#chip-total .chip-val').textContent = wardrobe.length;
-    document.querySelector('#chip-seasons .chip-val').textContent = new Set(wardrobe.map(i => i.season)).size;
-    document.querySelector('#chip-outfits .chip-val').textContent = outfitCount;
+    const totalEl = document.querySelector('#chip-total .chip-val');
+    const seasonEl = document.querySelector('#chip-seasons .chip-val');
+    const outfitEl = document.querySelector('#chip-outfits .chip-val');
+    
+    AnimatedCounter.animate(totalEl, wardrobe.length);
+    AnimatedCounter.animate(seasonEl, new Set(wardrobe.map(i => i.season)).size);
+    AnimatedCounter.animate(outfitEl, outfitCount);
 }
 
-// ── Search ──
+// ── Debounced Search ──
+let searchTimeout;
 document.getElementById('search-input').addEventListener('input', e => {
-    currentSearch = e.target.value;
-    renderWardrobe();
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        currentSearch = e.target.value;
+        renderWardrobe();
+    }, 200);
 });
 
 // ── Filter pills ──
@@ -482,18 +882,16 @@ function updatePreview() {
     document.getElementById('preview-formality').textContent = selFormality === 'casual' ? '😎 Casual' :
         selFormality === 'formal' ? '👔 Formal' : selFormality === 'sport' ? '🏃 Sport' : '🧑‍💼 Smart Casual';
 
-    // Props preview
     const props = [];
     if (document.getElementById('chk-waterproof').checked) props.push('🌧️');
     if (document.getElementById('chk-windproof').checked) props.push('🌬️');
     if (document.getElementById('chk-uv').checked) props.push('☀️');
     document.getElementById('preview-props').innerHTML = props.map(p => `<span class="prop-badge">${p}</span>`).join('');
 
-    // Temp range bar
     if (Factory[selType]) {
         const tmp = Factory[selType]('','','','');
         const [lo, hi] = tmp.getTempRange();
-        const total = 60; // -10 to 50
+        const total = 60;
         const left = ((lo + 10) / total) * 100;
         const width = ((hi - lo) / total) * 100;
         document.getElementById('ptr-fill').style.marginLeft = left + '%';
@@ -517,6 +915,11 @@ function addClothing() {
     wardrobe.push(item);
     save();
     renderWardrobe();
+
+    // Confetti burst for celebration!
+    const btn = document.getElementById('btn-add');
+    const rect = btn.getBoundingClientRect();
+    confettiSystem?.burst(rect.left + rect.width / 2, rect.top, 40);
 
     // Reset
     document.getElementById('input-name').value = '';
@@ -559,11 +962,17 @@ const slider = document.getElementById('temp-slider');
 slider.addEventListener('input', () => {
     const t = +slider.value;
     document.getElementById('temp-val').textContent = t;
-    document.getElementById('temp-icon').textContent = t >= 35 ? '🔥' : t >= 28 ? '☀️' : t >= 22 ? '🌤️' : t >= 15 ? '🌥️' : t >= 5 ? '🌧️' : '❄️';
+    
+    const icon = t >= 35 ? '🔥' : t >= 28 ? '☀️' : t >= 22 ? '🌤️' : t >= 15 ? '🌥️' : t >= 5 ? '🌧️' : '❄️';
+    const tempIcon = document.getElementById('temp-icon');
+    tempIcon.textContent = icon;
+    tempIcon.style.transform = 'scale(1.3)';
+    setTimeout(() => tempIcon.style.transform = '', 200);
+    
     document.getElementById('temp-desc').textContent = t >= 35 ? 'Scorching Hot' : t >= 28 ? 'Hot' : t >= 22 ? 'Warm & Pleasant' : t >= 15 ? 'Cool' : t >= 5 ? 'Cold' : 'Freezing';
 });
 
-// ── Weather conditions (multi-select except "clear") ──
+// ── Weather conditions ──
 document.querySelectorAll('.cond-btn').forEach(b => {
     b.addEventListener('click', () => {
         if (b.dataset.cond === 'clear') {
@@ -589,13 +998,6 @@ document.querySelectorAll('.occ-btn').forEach(b => {
 
 // ═══════════════════════════════════════════════
 // OUTFIT SUGGESTION ENGINE
-//
-// Conditions checked:
-// 1. Temperature → isAppropriate(temp)  [POLYMORPHISM]
-// 2. Weather → rainy = prefer waterproof; windy = prefer windproof; 
-//              snowy = cold+waterproof; humid = lightweight tops
-// 3. Occasion → match formality level
-// 4. Picks: top + bottom + outerwear(if cold) + footwear + accessory
 // ═══════════════════════════════════════════════
 function suggestOutfit() {
     const temp = +slider.value;
@@ -614,12 +1016,9 @@ function suggestOutfit() {
     // Score each item
     const scored = wardrobe.map(item => {
         let score = 0;
-
-        // 1) Temperature check (polymorphic call)
         if (!item.isAppropriate(temp)) return { item, score: -1 };
         score += 30;
 
-        // 2) Occasion/formality match
         const formalityMatch = {
             'casual': ['casual'],
             'smart-casual': ['casual', 'smart-casual', 'formal'],
@@ -629,7 +1028,6 @@ function suggestOutfit() {
         if ((formalityMatch[occasion] || ['casual']).includes(item.formality)) score += 25;
         else score -= 15;
 
-        // 3) Weather conditions
         if (isRainy) {
             if (item.waterproof) score += 20;
             if (item.type === 'accessory' && item.getCategory() === 'Umbrella') score += 30;
@@ -643,7 +1041,6 @@ function suggestOutfit() {
             if (['TShirt', 'TankTop', 'Polo'].includes(item.getCategory())) score += 10;
         }
 
-        // 4) Season bonus
         const now = getSeason(temp);
         if (item.season === 'All Seasons') score += 5;
         else if (item.season === now) score += 15;
@@ -651,17 +1048,13 @@ function suggestOutfit() {
         return { item, score };
     }).filter(s => s.score >= 0);
 
-    // Group by type
     const groups = {};
     scored.forEach(s => {
         if (!groups[s.item.type]) groups[s.item.type] = [];
         groups[s.item.type].push(s);
     });
-
-    // Sort each group by score descending
     Object.values(groups).forEach(arr => arr.sort((a, b) => b.score - a.score));
 
-    // Pick best from each category (with some randomness in top 3)
     function pickFrom(arr) {
         if (!arr || arr.length === 0) return null;
         const top = arr.slice(0, Math.min(3, arr.length));
@@ -672,12 +1065,10 @@ function suggestOutfit() {
     const pickOrder = ['top', 'bottom', 'outerwear', 'footwear', 'accessory'];
     pickOrder.forEach(type => { picks[type] = pickFrom(groups[type]); });
 
-    // Outerwear only if temp < 22 or rainy/windy/snowy
     if (picks.outerwear && temp >= 22 && !isRainy && !isWindy && !isSnowy) {
         picks.outerwear = null;
     }
 
-    // Accessories: umbrella specifically for rain
     if (isRainy && groups.accessory) {
         const umbrella = groups.accessory.find(s => s.item.getCategory() === 'Umbrella');
         if (umbrella) picks.accessory = umbrella;
@@ -700,7 +1091,16 @@ function suggestOutfit() {
     const avgScore = Object.values(picks).filter(Boolean).reduce((s, p) => s + p.score, 0) /
                      Object.values(picks).filter(Boolean).length;
     const matchPct = Math.min(100, Math.round((avgScore / 70) * 100));
-    document.getElementById('outfit-score').querySelector('.score-val').textContent = matchPct + '%';
+    
+    // Animate the circular score ring
+    document.getElementById('score-value').textContent = matchPct + '%';
+    const ringFill = document.getElementById('score-ring-fill');
+    ringFill.style.strokeDasharray = `0, 100`;
+    requestAnimationFrame(() => {
+        setTimeout(() => {
+            ringFill.style.strokeDasharray = `${matchPct}, 100`;
+        }, 100);
+    });
 
     // Render
     const labels = { top: 'Top', bottom: 'Bottom', outerwear: 'Outerwear', footwear: 'Footwear', accessory: 'Accessory' };
@@ -708,7 +1108,7 @@ function suggestOutfit() {
     stack.innerHTML = pickOrder.filter(t => picks[t]).map((type, i) => {
         const item = picks[type].item;
         return `
-        <div class="outfit-piece" style="animation-delay:${i * 0.1}s">
+        <div class="outfit-piece" style="animation-delay:${i * 0.12}s">
             <span class="op-label">${labels[type]}</span>
             <span class="op-emoji">${item.getIcon()}</span>
             <div class="op-info">
@@ -720,6 +1120,11 @@ function suggestOutfit() {
             </div>
         </div>`;
     }).join('');
+
+    // Confetti celebration!
+    const suggestBtn = document.getElementById('btn-suggest');
+    const rect = suggestBtn.getBoundingClientRect();
+    confettiSystem?.burst(rect.left + rect.width / 2, rect.top, 50);
 
     outfitCount++;
     save();
@@ -749,16 +1154,50 @@ function renderStats() {
         byColor[item.color] = (byColor[item.color] || 0) + 1;
     });
 
-    document.getElementById('sc-tops').textContent = byType.top;
-    document.getElementById('sc-bottoms').textContent = byType.bottom;
-    document.getElementById('sc-outerwear').textContent = byType.outerwear;
-    document.getElementById('sc-footwear').textContent = byType.footwear;
-    document.getElementById('sc-accessories').textContent = byType.accessory;
-    document.getElementById('sc-outfits').textContent = outfitCount;
+    // Animated counters
+    AnimatedCounter.animate(document.getElementById('sc-tops'), byType.top);
+    AnimatedCounter.animate(document.getElementById('sc-bottoms'), byType.bottom);
+    AnimatedCounter.animate(document.getElementById('sc-outerwear'), byType.outerwear);
+    AnimatedCounter.animate(document.getElementById('sc-footwear'), byType.footwear);
+    AnimatedCounter.animate(document.getElementById('sc-accessories'), byType.accessory);
+    AnimatedCounter.animate(document.getElementById('sc-outfits'), outfitCount);
 
     renderBarChart('chart-season', bySeason);
     renderBarChart('chart-formality', byFormality);
     renderColorDist(byColor);
+
+    // Donut Charts
+    DonutChart.draw('donut-category', byType, donutColors);
+    DonutChart.draw('donut-season', bySeason, donutColors);
+
+    // Category legend
+    const catLegend = document.getElementById('donut-legend-cat');
+    if (catLegend) {
+        const typeLabels = { top: '👕 Tops', bottom: '👖 Bottoms', outerwear: '🧥 Outerwear', footwear: '👟 Footwear', accessory: '🎒 Accessories' };
+        catLegend.innerHTML = Object.entries(byType).map(([k, v], i) => `
+            <div class="donut-legend-item">
+                <span class="donut-legend-color" style="background:${donutColors[i]}"></span>
+                ${typeLabels[k] || k}: <strong>${v}</strong>
+            </div>
+        `).join('');
+    }
+    
+    // Season legend
+    const seasonLegend = document.getElementById('donut-legend-season');
+    if (seasonLegend) {
+        seasonLegend.innerHTML = Object.entries(bySeason).map(([k, v], i) => `
+            <div class="donut-legend-item">
+                <span class="donut-legend-color" style="background:${donutColors[i]}"></span>
+                ${seasonEmoji[k] || ''} ${k}: <strong>${v}</strong>
+            </div>
+        `).join('');
+    }
+
+    // Apply tilt to stat cards
+    document.querySelectorAll('.tilt-card').forEach(card => TiltEffect.apply(card, 6));
+    
+    // Re-observe reveal elements
+    scrollReveal?.observe('.reveal-up:not(.revealed)');
 }
 
 function renderBarChart(containerId, data) {
@@ -768,18 +1207,27 @@ function renderBarChart(containerId, data) {
         <div class="bar-row">
             <span class="bar-label">${seasonEmoji[label] || ''} ${cap(label)}</span>
             <div class="bar-track">
-                <div class="bar-fill" style="width:${(val/max)*100}%;background:${barColors[i % barColors.length]};transition-delay:${i*0.1}s"></div>
+                <div class="bar-fill" style="width:0%;background:${barColors[i % barColors.length]};transition-delay:${i*0.12}s" data-width="${(val/max)*100}"></div>
             </div>
             <span class="bar-val">${val}</span>
         </div>
     `).join('');
+    
+    // Animate bars in
+    requestAnimationFrame(() => {
+        setTimeout(() => {
+            el.querySelectorAll('.bar-fill').forEach(bar => {
+                bar.style.width = bar.dataset.width + '%';
+            });
+        }, 100);
+    });
 }
 
 function renderColorDist(data) {
     const el = document.getElementById('color-dist');
     const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]);
-    el.innerHTML = sorted.map(([color, count]) => `
-        <div class="color-dist-item">
+    el.innerHTML = sorted.map(([color, count], i) => `
+        <div class="color-dist-item" style="animation: cardUp 0.4s var(--smooth) ${i * 0.05}s backwards">
             <span class="cdi-swatch" style="background:${getHex(color)}"></span>
             <span class="cdi-name">${color}</span>
             <span class="cdi-count">×${count}</span>
@@ -797,6 +1245,13 @@ function toast(msg, type = 'success') {
     document.getElementById('toast-msg').textContent = msg;
     t.className = 'toast ' + type;
     clearTimeout(toastTimer);
+    
+    // Reset progress animation
+    const progress = document.getElementById('toast-progress');
+    progress.style.animation = 'none';
+    progress.offsetHeight; // Trigger reflow
+    progress.style.animation = '';
+    
     requestAnimationFrame(() => t.classList.add('show'));
     toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
@@ -808,13 +1263,80 @@ function esc(s) { const d = document.createElement('div'); d.textContent = s; re
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1).replace('-', ' ') : ''; }
 
 // ═══════════════════════════════════════════════
+// CURSOR GLOW TRACKING
+// ═══════════════════════════════════════════════
+function initCursorGlow() {
+    const glow = document.getElementById('cursor-glow');
+    if (!glow || window.innerWidth < 900) return;
+    
+    let glowX = 0, glowY = 0, targetX = 0, targetY = 0;
+    
+    document.addEventListener('mousemove', e => {
+        targetX = e.clientX;
+        targetY = e.clientY;
+    });
+    
+    function updateGlow() {
+        glowX += (targetX - glowX) * 0.08;
+        glowY += (targetY - glowY) * 0.08;
+        glow.style.left = glowX + 'px';
+        glow.style.top = glowY + 'px';
+        requestAnimationFrame(updateGlow);
+    }
+    updateGlow();
+}
+
+// ═══════════════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
+    // Loading screen
+    setTimeout(() => {
+        document.getElementById('loading-screen')?.classList.add('hidden');
+    }, 2000);
+
+    // Init particle system
+    particleSystem = new ParticleSystem('particle-canvas');
+    
+    // Init confetti system
+    confettiSystem = new ConfettiSystem('confetti-canvas');
+    
+    // Init scroll reveal
+    scrollReveal = new ScrollReveal();
+    scrollReveal.observe('.reveal-up');
+
+    // Init typewriter
+    new Typewriter('tagline-typed', [
+        'Smart Outfit Suggestions • Powered by Style',
+        'C++ Polymorphism meets Modern UI',
+        'Your Personal Fashion Assistant ✨',
+        'Weather-aware Outfit Engine 🌤️'
+    ], 60, 2500);
+
+    // Init cursor glow
+    initCursorGlow();
+
+    // Init magnetic buttons
+    document.querySelectorAll('.magnetic-btn').forEach(btn => MagneticButton.apply(btn, 0.2));
+
+    // Apply tilt to stat cards that exist now
+    document.querySelectorAll('.tilt-card').forEach(card => TiltEffect.apply(card, 6));
+
+    // Load data
     load();
     if (wardrobe.length === 0) loadSamples();
     renderWardrobe();
     updatePreview();
+
+    // Start live clock
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Start activity ticker
+    startActivityTicker();
+
+    // Update header dashboard
+    updateHeaderDashboard();
 });
 
 function loadSamples() {
@@ -846,7 +1368,6 @@ function loadSamples() {
         Factory.Scarf('Red Wool Scarf', 'Red', 'Winter', 'casual'),
         Factory.Sunglasses('Classic Aviators', 'Black', 'Summer', 'casual'),
     ];
-    // Set properties on specific items
     s.find(i => i.name === 'Olive Windbreaker').windproof = true;
     s.find(i => i.name === 'Brown Chelsea Boots').waterproof = true;
     s.find(i => i.name === 'Classic Aviators').uvProtection = true;
@@ -855,3 +1376,281 @@ function loadSamples() {
     wardrobe = s;
     save();
 }
+
+// ═══════════════════════════════════════════════
+// LIVE CLOCK & DATE
+// ═══════════════════════════════════════════════
+function updateClock() {
+    const now = new Date();
+    const h = now.getHours();
+    const pad = n => String(n).padStart(2, '0');
+    
+    document.getElementById('topbar-clock').textContent = 
+        `${pad(h)}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('topbar-date').textContent = 
+        `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    
+    let greeting = 'Good Morning ☀️';
+    if (h >= 12 && h < 17) greeting = 'Good Afternoon 🌤️';
+    else if (h >= 17 && h < 21) greeting = 'Good Evening 🌅';
+    else if (h >= 21 || h < 5) greeting = 'Good Night 🌙';
+    document.getElementById('topbar-greeting').textContent = greeting;
+}
+
+// ═══════════════════════════════════════════════
+// ACTIVITY TICKER
+// ═══════════════════════════════════════════════
+const tickerMessages = [
+    '📢 Welcome to Digital Wardrobe v3 — Ultra Premium Edition!',
+    '💡 Tip: Use the temperature slider for weather-smart suggestions',
+    '🎯 Add 3+ items per category for the best outfit matches',
+    '🎲 Try the Random Outfit button for instant style inspiration',
+    '📤 Export your wardrobe data to share across devices',
+    '✨ New: Favorites, Health Meter, Season Readiness & more!',
+    '🧠 C++ Concepts: Polymorphism, STL Maps, File Handling',
+    '🌤️ Weather conditions affect which items get suggested',
+];
+let tickerIndex = 0;
+
+function startActivityTicker() {
+    setInterval(() => {
+        tickerIndex = (tickerIndex + 1) % tickerMessages.length;
+        const el = document.getElementById('ticker-text');
+        if (!el) return;
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => {
+            el.textContent = tickerMessages[tickerIndex];
+            el.style.opacity = '1';
+            el.style.transform = 'translateY(0)';
+        }, 300);
+    }, 5000);
+    
+    const el = document.getElementById('ticker-text');
+    if (el) el.style.transition = 'opacity 0.3s, transform 0.3s';
+}
+
+// ═══════════════════════════════════════════════
+// HEADER DASHBOARD UPDATE
+// ═══════════════════════════════════════════════
+function updateHeaderDashboard() {
+    // Favorites count
+    const favCount = wardrobe.filter(i => i.favorite).length;
+    const favEl = document.querySelector('#chip-favorites .chip-val');
+    if (favEl) AnimatedCounter.animate(favEl, favCount);
+
+    // Category mini counts
+    const byType = { top: 0, bottom: 0, outerwear: 0, footwear: 0, accessory: 0 };
+    const bySeason = { Summer: 0, Winter: 0, Spring: 0, Autumn: 0 };
+    
+    wardrobe.forEach(item => {
+        byType[item.type] = (byType[item.type] || 0) + 1;
+        if (bySeason[item.season] !== undefined) bySeason[item.season]++;
+        if (item.season === 'All Seasons') {
+            Object.keys(bySeason).forEach(s => bySeason[s] += 0.25);
+        }
+    });
+
+    // Update category mini
+    document.getElementById('cm-tops').textContent = byType.top;
+    document.getElementById('cm-bottoms').textContent = byType.bottom;
+    document.getElementById('cm-outer').textContent = byType.outerwear;
+    document.getElementById('cm-foot').textContent = byType.footwear;
+    document.getElementById('cm-acc').textContent = byType.accessory;
+
+    // Wardrobe Health Score
+    // Score based on: having all 5 categories covered, at least 3 per category, variety of seasons
+    let health = 0;
+    const catCount = Object.values(byType).filter(v => v > 0).length;
+    health += (catCount / 5) * 40; // 40 points for category coverage
+    
+    const avgPerCat = wardrobe.length / 5;
+    health += Math.min(30, avgPerCat * 10); // Up to 30 points for quantity
+    
+    const seasonCount = Object.values(bySeason).filter(v => v > 0).length;
+    health += (seasonCount / 4) * 30; // 30 points for season coverage
+    
+    health = Math.min(100, Math.round(health));
+    
+    document.getElementById('health-fill').style.width = health + '%';
+    document.getElementById('health-pct').textContent = health + '%';
+    
+    let status = 'Add items to improve!';
+    let statusColor = '#ef4444';
+    if (health >= 80) { status = 'Excellent wardrobe! 🔥'; statusColor = '#34d399'; }
+    else if (health >= 60) { status = 'Looking good! 👍'; statusColor = '#22d3ee'; }
+    else if (health >= 40) { status = 'Building up nicely'; statusColor = '#f59e0b'; }
+    else if (health >= 20) { status = 'Keep adding items!'; statusColor = '#ec4899'; }
+    
+    const statusEl = document.getElementById('health-status');
+    statusEl.textContent = status;
+    statusEl.style.color = statusColor;
+    document.getElementById('health-pct').style.color = statusColor;
+
+    // Season Readiness Rings
+    const maxPerSeason = 10; // "full" readiness at 10 items
+    const circumference = 2 * Math.PI * 14; // r=14, approx 88
+    
+    ['summer', 'winter', 'spring', 'autumn'].forEach(season => {
+        const key = season.charAt(0).toUpperCase() + season.slice(1);
+        const count = Math.round(bySeason[key] || 0);
+        const fillPct = Math.min(1, count / maxPerSeason);
+        const dashArray = `${fillPct * circumference} ${circumference}`;
+        
+        const ring = document.getElementById(`sr-${season}`);
+        if (ring) ring.style.strokeDasharray = dashArray;
+        
+        const valEl = document.getElementById(`sr-${season}-val`);
+        if (valEl) valEl.textContent = count;
+    });
+}
+
+// ═══════════════════════════════════════════════
+// QUICK RANDOM OUTFIT
+// ═══════════════════════════════════════════════
+function quickRandomOutfit() {
+    if (wardrobe.length === 0) {
+        toast('Add some clothes first!', 'error');
+        return;
+    }
+    
+    // Quick random pick from each category
+    const byType = {};
+    wardrobe.forEach(i => {
+        if (!byType[i.type]) byType[i.type] = [];
+        byType[i.type].push(i);
+    });
+    
+    const outfit = [];
+    ['top', 'bottom', 'footwear'].forEach(type => {
+        if (byType[type] && byType[type].length > 0) {
+            const pick = byType[type][Math.floor(Math.random() * byType[type].length)];
+            outfit.push(`${pick.getIcon()} ${pick.name}`);
+        }
+    });
+    
+    if (outfit.length > 0) {
+        // Fire confetti
+        confettiSystem?.burst(window.innerWidth / 2, window.innerHeight / 3, 40);
+        toast(`Quick outfit: ${outfit.join(' + ')}`, 'success');
+        outfitCount++;
+        save();
+        updateChips();
+        updateHeaderDashboard();
+    } else {
+        toast('Need at least tops, bottoms & shoes!', 'error');
+    }
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT / IMPORT WARDROBE
+// ═══════════════════════════════════════════════
+function exportWardrobe() {
+    if (wardrobe.length === 0) {
+        toast('Wardrobe is empty — nothing to export!', 'error');
+        return;
+    }
+    
+    const data = {
+        version: '3.0',
+        exportDate: new Date().toISOString(),
+        outfitCount: outfitCount,
+        items: wardrobe.map(i => ({
+            cat: i.getCategory(), name: i.name, color: i.color, season: i.season,
+            formality: i.formality, waterproof: i.waterproof, windproof: i.windproof,
+            uvProtection: i.uvProtection, favorite: i.favorite || false
+        }))
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wardrobe-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    toast(`📤 Exported ${wardrobe.length} items!`, 'success');
+}
+
+function importWardrobe(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (!data.items || !Array.isArray(data.items)) {
+                toast('Invalid wardrobe file!', 'error');
+                return;
+            }
+            
+            let imported = 0;
+            data.items.forEach(d => {
+                if (!Factory[d.cat]) return;
+                const item = Factory[d.cat](d.name, d.color, d.season, d.formality);
+                item.waterproof = d.waterproof || false;
+                item.windproof = d.windproof || false;
+                item.uvProtection = d.uvProtection || false;
+                item.favorite = d.favorite || false;
+                wardrobe.push(item);
+                imported++;
+            });
+            
+            if (data.outfitCount) outfitCount += data.outfitCount;
+            
+            save();
+            renderWardrobe();
+            updateHeaderDashboard();
+            
+            toast(`📥 Imported ${imported} items!`, 'success');
+            confettiSystem?.burst(window.innerWidth / 2, 200, 50);
+        } catch (err) {
+            toast('Error reading file!', 'error');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+// ═══════════════════════════════════════════════
+// NOTIFICATION PANEL
+// ═══════════════════════════════════════════════
+function toggleNotifPanel() {
+    const panel = document.getElementById('notif-panel');
+    panel.classList.toggle('hidden');
+    
+    // Clear badge on open
+    if (!panel.classList.contains('hidden')) {
+        const badge = document.getElementById('notif-badge');
+        badge.style.display = 'none';
+    }
+}
+
+// Close notif panel when clicking outside
+document.addEventListener('click', e => {
+    const panel = document.getElementById('notif-panel');
+    const notif = document.getElementById('header-notif');
+    if (panel && !panel.classList.contains('hidden') && 
+        !panel.contains(e.target) && !notif.contains(e.target)) {
+        panel.classList.add('hidden');
+    }
+});
+
+// ═══════════════════════════════════════════════
+// FAVORITE TOGGLE (on card)
+// ═══════════════════════════════════════════════
+function toggleFavorite(id) {
+    const item = wardrobe.find(i => i.id === id);
+    if (!item) return;
+    item.favorite = !item.favorite;
+    save();
+    renderWardrobe();
+    updateHeaderDashboard();
+    toast(item.favorite ? `❤️ "${item.name}" favorited!` : `"${item.name}" unfavorited`, 'success');
+}
+

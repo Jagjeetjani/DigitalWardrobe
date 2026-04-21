@@ -5,42 +5,240 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Digital Wardrobe & Outfit Suggestor — A smart lifestyle app that manages your clothing inventory and suggests outfits based on weather, occasion, and style.">
     <title>Digital Wardrobe — Smart Outfit Suggestor</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- ═══════════════ ANIMATED BACKGROUND ═══════════════ -->
+    <!-- ═══════════════ INTERACTIVE PARTICLE CANVAS ═══════════════ -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- ═══════════════ ANIMATED BACKGROUND LAYERS ═══════════════ -->
     <div class="bg-effects">
         <div class="bg-orb orb-1"></div>
         <div class="bg-orb orb-2"></div>
         <div class="bg-orb orb-3"></div>
         <div class="bg-orb orb-4"></div>
+        <div class="bg-orb orb-5"></div>
         <div class="bg-grid"></div>
+        <div class="noise-overlay"></div>
+        <!-- Morphing SVG Blobs -->
+        <svg class="morph-blob blob-1" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <path fill="rgba(168,85,247,0.06)" d="M44.7,-65.3C57.8,-56.5,68,-43,73.5,-27.8C79,-12.7,79.9,4.2,75.6,19.5C71.3,34.8,61.9,48.5,49.1,58.4C36.3,68.3,20.2,74.4,3.2,70.3C-13.8,66.2,-31.6,51.9,-44.7,37.2C-57.8,22.5,-66.1,7.4,-67.9,-9.5C-69.7,-26.3,-65,-44.9,-53.1,-54C-41.2,-63.1,-22.1,-62.7,-3.1,-58.7C15.9,-54.7,31.5,-47.1,44.7,-65.3Z" transform="translate(100 100)">
+                <animate attributeName="d"
+                    values="M44.7,-65.3C57.8,-56.5,68,-43,73.5,-27.8C79,-12.7,79.9,4.2,75.6,19.5C71.3,34.8,61.9,48.5,49.1,58.4C36.3,68.3,20.2,74.4,3.2,70.3C-13.8,66.2,-31.6,51.9,-44.7,37.2C-57.8,22.5,-66.1,7.4,-67.9,-9.5C-69.7,-26.3,-65,-44.9,-53.1,-54C-41.2,-63.1,-22.1,-62.7,-3.1,-58.7C15.9,-54.7,31.5,-47.1,44.7,-65.3Z;
+                    M39.9,-52.1C53.5,-44.9,67.4,-34.5,72.5,-20.6C77.6,-6.7,73.9,10.6,66.3,25.2C58.7,39.7,47.2,51.5,33.7,58.5C20.2,65.5,4.7,67.7,-11.1,66.2C-26.9,64.7,-43,59.5,-54.3,49C-65.6,38.5,-72.1,22.7,-73.4,6.5C-74.7,-9.7,-70.8,-26.3,-61.2,-38.2C-51.5,-50.1,-36.1,-57.3,-21.3,-63.8C-6.5,-70.3,7.7,-76.1,22,-72.2C36.3,-68.3,50.7,-54.7,39.9,-52.1Z;
+                    M44.7,-65.3C57.8,-56.5,68,-43,73.5,-27.8C79,-12.7,79.9,4.2,75.6,19.5C71.3,34.8,61.9,48.5,49.1,58.4C36.3,68.3,20.2,74.4,3.2,70.3C-13.8,66.2,-31.6,51.9,-44.7,37.2C-57.8,22.5,-66.1,7.4,-67.9,-9.5C-69.7,-26.3,-65,-44.9,-53.1,-54C-41.2,-63.1,-22.1,-62.7,-3.1,-58.7C15.9,-54.7,31.5,-47.1,44.7,-65.3Z"
+                    dur="20s" repeatCount="indefinite" />
+            </path>
+        </svg>
+        <svg class="morph-blob blob-2" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <path fill="rgba(34,211,238,0.04)" d="M38.9,-47.9C52.4,-40.5,66.8,-30.9,71.8,-17.5C76.8,-4.1,72.4,13.1,63.9,26.8C55.4,40.6,42.8,50.9,28.8,57.4C14.8,63.9,-0.6,66.6,-16.6,64.3C-32.6,62,-49.2,54.7,-59.1,42.2C-69,29.7,-72.2,12,-69.5,-3.9C-66.8,-19.8,-58.2,-33.8,-46.4,-41.9C-34.6,-50,-19.6,-52.2,-4.5,-46.8C10.6,-41.4,25.4,-28.4,38.9,-47.9Z" transform="translate(100 100)">
+                <animate attributeName="d"
+                    values="M38.9,-47.9C52.4,-40.5,66.8,-30.9,71.8,-17.5C76.8,-4.1,72.4,13.1,63.9,26.8C55.4,40.6,42.8,50.9,28.8,57.4C14.8,63.9,-0.6,66.6,-16.6,64.3C-32.6,62,-49.2,54.7,-59.1,42.2C-69,29.7,-72.2,12,-69.5,-3.9C-66.8,-19.8,-58.2,-33.8,-46.4,-41.9C-34.6,-50,-19.6,-52.2,-4.5,-46.8C10.6,-41.4,25.4,-28.4,38.9,-47.9Z;
+                    M45.4,-60.2C58.3,-50,67.8,-35.6,72,-19.8C76.2,-4,75.1,13.2,68.1,27.4C61.1,41.6,48.2,52.8,33.9,59.4C19.6,66,3.9,68,-12.3,65.5C-28.5,63,-45.3,56,-56.1,43.8C-66.9,31.6,-71.8,14.2,-70.7,-2.2C-69.6,-18.6,-62.5,-34,-51.1,-44.8C-39.7,-55.6,-24,-61.8,-7.5,-62.3C9,-62.8,32.5,-57.6,45.4,-60.2Z;
+                    M38.9,-47.9C52.4,-40.5,66.8,-30.9,71.8,-17.5C76.8,-4.1,72.4,13.1,63.9,26.8C55.4,40.6,42.8,50.9,28.8,57.4C14.8,63.9,-0.6,66.6,-16.6,64.3C-32.6,62,-49.2,54.7,-59.1,42.2C-69,29.7,-72.2,12,-69.5,-3.9C-66.8,-19.8,-58.2,-33.8,-46.4,-41.9C-34.6,-50,-19.6,-52.2,-4.5,-46.8C10.6,-41.4,25.4,-28.4,38.9,-47.9Z"
+                    dur="25s" repeatCount="indefinite" />
+            </path>
+        </svg>
     </div>
 
-    <!-- ═══════════════ HEADER ═══════════════ -->
+    <!-- ═══════════════ CUSTOM CURSOR ═══════════════ -->
+    <div class="cursor-glow" id="cursor-glow"></div>
+
+    <!-- ═══════════════ LOADING SCREEN ═══════════════ -->
+    <div class="loading-screen" id="loading-screen">
+        <div class="loader-content">
+            <div class="loader-ring">
+                <div class="ring-segment"></div>
+                <div class="ring-segment"></div>
+                <div class="ring-segment"></div>
+                <span class="loader-emoji">👗</span>
+            </div>
+            <h2 class="loader-title">Digital Wardrobe</h2>
+            <p class="loader-sub">Loading your style...</p>
+            <div class="loader-bar"><div class="loader-fill"></div></div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ HEADER — MEGA DASHBOARD ═══════════════ -->
     <header id="app-header">
+        <!-- Top Info Bar -->
+        <div class="header-topbar">
+            <div class="topbar-inner">
+                <div class="topbar-left">
+                    <span class="topbar-greeting" id="topbar-greeting">Good Evening</span>
+                    <span class="topbar-divider">·</span>
+                    <span class="topbar-date" id="topbar-date"></span>
+                </div>
+                <div class="topbar-center">
+                    <div class="activity-ticker" id="activity-ticker">
+                        <span class="ticker-icon">📢</span>
+                        <span class="ticker-text" id="ticker-text">Welcome to Digital Wardrobe v3!</span>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <span class="topbar-clock" id="topbar-clock">00:00:00</span>
+                    <span class="topbar-divider">·</span>
+                    <span class="topbar-version">v3.0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Header Bar -->
         <div class="header-inner">
             <div class="logo-section">
                 <div class="logo-mark">
                     <span class="logo-emoji">👗</span>
                     <div class="logo-ring"></div>
+                    <div class="logo-pulse"></div>
                 </div>
                 <div class="logo-text">
                     <h1>Digital Wardrobe</h1>
-                    <p class="tagline">Smart Outfit Suggestions • Powered by Style</p>
+                    <p class="tagline">
+                        <span class="tagline-typed" id="tagline-typed"></span>
+                        <span class="tagline-cursor">|</span>
+                    </p>
                 </div>
             </div>
-            <div class="header-actions">
+
+            <div class="header-center">
                 <div class="stat-chips">
-                    <div class="chip" id="chip-total"><span class="chip-val">0</span> Items</div>
-                    <div class="chip" id="chip-seasons"><span class="chip-val">0</span> Seasons</div>
-                    <div class="chip chip-accent" id="chip-outfits"><span class="chip-val">0</span> Outfits Made</div>
+                    <div class="chip magnetic-btn" id="chip-total">
+                        <span class="chip-icon">📦</span>
+                        <span class="chip-val counter" data-target="0">0</span>
+                        <span class="chip-label">Items</span>
+                    </div>
+                    <div class="chip magnetic-btn" id="chip-seasons">
+                        <span class="chip-icon">🌍</span>
+                        <span class="chip-val counter" data-target="0">0</span>
+                        <span class="chip-label">Seasons</span>
+                    </div>
+                    <div class="chip chip-accent magnetic-btn" id="chip-outfits">
+                        <span class="chip-icon">✨</span>
+                        <span class="chip-val counter" data-target="0">0</span>
+                        <span class="chip-label">Outfits</span>
+                    </div>
+                    <div class="chip chip-fav magnetic-btn" id="chip-favorites">
+                        <span class="chip-icon">❤️</span>
+                        <span class="chip-val counter" data-target="0">0</span>
+                        <span class="chip-label">Favorites</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button class="header-action-btn magnetic-btn" id="btn-random-outfit" onclick="quickRandomOutfit()" title="Quick Random Outfit">
+                    <span class="hab-icon">🎲</span>
+                    <span class="hab-text">Random</span>
+                </button>
+                <button class="header-action-btn magnetic-btn" id="btn-export" onclick="exportWardrobe()" title="Export Data">
+                    <span class="hab-icon">📤</span>
+                    <span class="hab-text">Export</span>
+                </button>
+                <button class="header-action-btn magnetic-btn" id="btn-import" onclick="document.getElementById('import-file').click()" title="Import Data">
+                    <span class="hab-icon">📥</span>
+                    <span class="hab-text">Import</span>
+                </button>
+                <input type="file" id="import-file" accept=".json" style="display:none" onchange="importWardrobe(event)">
+                <div class="header-notification magnetic-btn" id="header-notif" onclick="toggleNotifPanel()">
+                    <span class="notif-bell">🔔</span>
+                    <span class="notif-badge" id="notif-badge">3</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Info Strip: Health + Season Readiness -->
+        <div class="header-bottom-strip">
+            <div class="strip-inner">
+                <!-- Wardrobe Health -->
+                <div class="strip-section health-section">
+                    <span class="strip-label">Wardrobe Health</span>
+                    <div class="health-bar-container">
+                        <div class="health-bar">
+                            <div class="health-fill" id="health-fill" style="width:0%"></div>
+                        </div>
+                        <span class="health-pct" id="health-pct">0%</span>
+                    </div>
+                    <span class="health-status" id="health-status">Add items to improve!</span>
+                </div>
+
+                <div class="strip-divider"></div>
+
+                <!-- Season Readiness -->
+                <div class="strip-section season-readiness">
+                    <span class="strip-label">Season Readiness</span>
+                    <div class="season-badges" id="season-badges">
+                        <div class="season-badge" data-season="Summer">
+                            <span class="sb-emoji">☀️</span>
+                            <div class="sb-ring"><svg viewBox="0 0 36 36"><circle class="sb-bg" cx="18" cy="18" r="14"/><circle class="sb-fill" cx="18" cy="18" r="14" id="sr-summer"/></svg></div>
+                            <span class="sb-val" id="sr-summer-val">0</span>
+                        </div>
+                        <div class="season-badge" data-season="Winter">
+                            <span class="sb-emoji">❄️</span>
+                            <div class="sb-ring"><svg viewBox="0 0 36 36"><circle class="sb-bg" cx="18" cy="18" r="14"/><circle class="sb-fill" cx="18" cy="18" r="14" id="sr-winter"/></svg></div>
+                            <span class="sb-val" id="sr-winter-val">0</span>
+                        </div>
+                        <div class="season-badge" data-season="Spring">
+                            <span class="sb-emoji">🌸</span>
+                            <div class="sb-ring"><svg viewBox="0 0 36 36"><circle class="sb-bg" cx="18" cy="18" r="14"/><circle class="sb-fill" cx="18" cy="18" r="14" id="sr-spring"/></svg></div>
+                            <span class="sb-val" id="sr-spring-val">0</span>
+                        </div>
+                        <div class="season-badge" data-season="Autumn">
+                            <span class="sb-emoji">🍂</span>
+                            <div class="sb-ring"><svg viewBox="0 0 36 36"><circle class="sb-bg" cx="18" cy="18" r="14"/><circle class="sb-fill" cx="18" cy="18" r="14" id="sr-autumn"/></svg></div>
+                            <span class="sb-val" id="sr-autumn-val">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="strip-divider"></div>
+
+                <!-- Quick Category Summary -->
+                <div class="strip-section category-mini">
+                    <span class="strip-label">Quick View</span>
+                    <div class="cat-mini-row" id="cat-mini-row">
+                        <span class="cat-mini" title="Tops">👕<em id="cm-tops">0</em></span>
+                        <span class="cat-mini" title="Bottoms">👖<em id="cm-bottoms">0</em></span>
+                        <span class="cat-mini" title="Outerwear">🧥<em id="cm-outer">0</em></span>
+                        <span class="cat-mini" title="Footwear">👟<em id="cm-foot">0</em></span>
+                        <span class="cat-mini" title="Accessories">🎒<em id="cm-acc">0</em></span>
+                    </div>
                 </div>
             </div>
         </div>
     </header>
+
+    <!-- ═══════════════ NOTIFICATION PANEL ═══════════════ -->
+    <div class="notif-panel hidden" id="notif-panel">
+        <div class="notif-header">
+            <h4>Activity & Tips</h4>
+            <button class="notif-close" onclick="toggleNotifPanel()">✕</button>
+        </div>
+        <div class="notif-list" id="notif-list">
+            <div class="notif-item notif-tip">
+                <span class="ni-icon">💡</span>
+                <div class="ni-content">
+                    <p class="ni-text">Add at least 3 items per category for best outfit suggestions!</p>
+                    <span class="ni-time">Style Tip</span>
+                </div>
+            </div>
+            <div class="notif-item notif-info">
+                <span class="ni-icon">🎯</span>
+                <div class="ni-content">
+                    <p class="ni-text">Try the weather-based outfit engine — set temperature and conditions!</p>
+                    <span class="ni-time">Feature</span>
+                </div>
+            </div>
+            <div class="notif-item notif-new">
+                <span class="ni-icon">🆕</span>
+                <div class="ni-content">
+                    <p class="ni-text">NEW: Favorites, Export/Import, Donut Charts, and more!</p>
+                    <span class="ni-time">What's New</span>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- ═══════════════ NAVIGATION ═══════════════ -->
     <nav id="app-nav">
@@ -50,18 +248,22 @@
                 <button class="nav-btn active" data-tab="wardrobe" id="nav-wardrobe">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                     <span>My Wardrobe</span>
+                    <div class="nav-ripple"></div>
                 </button>
                 <button class="nav-btn" data-tab="add" id="nav-add">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                     <span>Add Item</span>
+                    <div class="nav-ripple"></div>
                 </button>
                 <button class="nav-btn" data-tab="suggest" id="nav-suggest">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     <span>Get Outfit</span>
+                    <div class="nav-ripple"></div>
                 </button>
                 <button class="nav-btn" data-tab="stats" id="nav-stats">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                     <span>Insights</span>
+                    <div class="nav-ripple"></div>
                 </button>
             </div>
         </div>
@@ -73,10 +275,11 @@
         <!-- ════════════════════ TAB: WARDROBE ════════════════════ -->
         <section class="tab-panel active" id="tab-wardrobe">
             <!-- Search & Filter Bar -->
-            <div class="toolbar">
+            <div class="toolbar reveal-up">
                 <div class="search-box" id="search-box">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     <input type="text" id="search-input" placeholder="Search your wardrobe..." autocomplete="off">
+                    <div class="search-glow"></div>
                 </div>
                 <div class="toolbar-right">
                     <div class="view-toggle" id="view-toggle">
@@ -98,7 +301,7 @@
             </div>
 
             <!-- Season Filter -->
-            <div class="filter-bar" id="filter-bar">
+            <div class="filter-bar reveal-up" id="filter-bar">
                 <button class="pill active" data-filter="all">All</button>
                 <button class="pill" data-filter="Summer">☀️ Summer</button>
                 <button class="pill" data-filter="Winter">❄️ Winter</button>
@@ -123,7 +326,7 @@
                 </div>
                 <h3>Your wardrobe is empty!</h3>
                 <p>Add some clothes to get started with smart outfit suggestions.</p>
-                <button class="btn-primary" onclick="switchTab('add')">
+                <button class="btn-primary magnetic-btn" onclick="switchTab('add')">
                     <span>➕</span> Add Your First Item
                 </button>
             </div>
@@ -137,16 +340,16 @@
         <section class="tab-panel" id="tab-add">
             <div class="form-layout">
                 <!-- Form -->
-                <div class="form-card glass-card">
+                <div class="form-card glass-card reveal-up">
                     <div class="form-header">
-                        <h2>Add New Item</h2>
+                        <h2 class="gradient-text">Add New Item</h2>
                         <p>Build your wardrobe piece by piece</p>
                     </div>
 
                     <!-- Step 1: Type -->
                     <div class="form-section">
                         <label class="form-label">
-                            <span class="label-step">1</span> What type of clothing?
+                            <span class="label-step animated-step">1</span> What type of clothing?
                         </label>
                         <div class="type-selector" id="type-selector">
                             <div class="type-group">
@@ -200,12 +403,13 @@
                     <!-- Step 2: Details -->
                     <div class="form-section">
                         <label class="form-label">
-                            <span class="label-step">2</span> Item details
+                            <span class="label-step animated-step">2</span> Item details
                         </label>
                         <div class="input-row">
                             <div class="input-group">
                                 <input type="text" id="input-name" placeholder="Name (e.g., Blue Oxford)" autocomplete="off">
                                 <span class="input-hint">Give it a descriptive name</span>
+                                <div class="input-underline"></div>
                             </div>
                         </div>
                     </div>
@@ -213,7 +417,7 @@
                     <!-- Step 3: Color -->
                     <div class="form-section">
                         <label class="form-label">
-                            <span class="label-step">3</span> Color
+                            <span class="label-step animated-step">3</span> Color
                         </label>
                         <div class="color-picker-section">
                             <div class="color-swatches" id="color-swatches">
@@ -243,7 +447,7 @@
                     <!-- Step 4: Season -->
                     <div class="form-section">
                         <label class="form-label">
-                            <span class="label-step">4</span> Best for which season?
+                            <span class="label-step animated-step">4</span> Best for which season?
                         </label>
                         <div class="season-picker" id="season-picker">
                             <button class="season-chip selected" data-season="Summer"><span>☀️</span> Summer</button>
@@ -257,7 +461,7 @@
                     <!-- Step 5: Formality -->
                     <div class="form-section">
                         <label class="form-label">
-                            <span class="label-step">5</span> Formality level
+                            <span class="label-step animated-step">5</span> Formality level
                         </label>
                         <div class="formality-picker" id="formality-picker">
                             <button class="formality-chip selected" data-formality="casual">😎 Casual</button>
@@ -270,7 +474,7 @@
                     <!-- Step 6: Properties -->
                     <div class="form-section">
                         <label class="form-label">
-                            <span class="label-step">6</span> Special properties
+                            <span class="label-step animated-step">6</span> Special properties
                         </label>
                         <div class="toggle-row" id="toggle-row">
                             <label class="toggle-switch">
@@ -292,14 +496,14 @@
                     </div>
 
                     <!-- Submit -->
-                    <button class="btn-primary btn-full btn-glow" id="btn-add" onclick="addClothing()">
+                    <button class="btn-primary btn-full btn-glow magnetic-btn" id="btn-add" onclick="addClothing()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                         Add to Wardrobe
                     </button>
                 </div>
 
                 <!-- Live Preview -->
-                <aside class="preview-panel glass-card">
+                <aside class="preview-panel glass-card reveal-up">
                     <span class="preview-badge">LIVE PREVIEW</span>
                     <div class="preview-card-inner" id="preview-inner">
                         <div class="preview-icon" id="preview-icon">👕</div>
@@ -328,8 +532,8 @@
         <section class="tab-panel" id="tab-suggest">
             <div class="suggest-layout">
                 <!-- Weather Input Card -->
-                <div class="weather-card glass-card">
-                    <h2>Set the Conditions</h2>
+                <div class="weather-card glass-card reveal-up">
+                    <h2 class="gradient-text">Set the Conditions</h2>
                     <p class="card-subtitle">We'll find the perfect outfit for you</p>
 
                     <!-- Temperature -->
@@ -408,7 +612,7 @@
                         </div>
                     </div>
 
-                    <button class="btn-primary btn-full btn-glow" id="btn-suggest" onclick="suggestOutfit()">
+                    <button class="btn-primary btn-full btn-glow magnetic-btn" id="btn-suggest" onclick="suggestOutfit()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                         Suggest My Outfit
                     </button>
@@ -428,15 +632,18 @@
                     <!-- Result (hidden initially) -->
                     <div class="outfit-result hidden" id="outfit-result">
                         <div class="outfit-header">
-                            <h2>Your Outfit</h2>
+                            <h2 class="gradient-text">Your Outfit</h2>
                             <div class="outfit-score" id="outfit-score">
-                                <span class="score-label">Match</span>
-                                <span class="score-val">98%</span>
+                                <svg class="score-ring" viewBox="0 0 36 36">
+                                    <path class="score-ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                    <path class="score-ring-fill" id="score-ring-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                </svg>
+                                <span class="score-val" id="score-value">98%</span>
                             </div>
                         </div>
                         <div class="outfit-stack" id="outfit-stack"></div>
                         <div class="outfit-footer">
-                            <button class="btn-outline" onclick="suggestOutfit()">
+                            <button class="btn-outline magnetic-btn" onclick="suggestOutfit()">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                 Try Another
                             </button>
@@ -448,7 +655,7 @@
                         <div class="ph-circle"><span>😕</span></div>
                         <h3>No matching clothes!</h3>
                         <p>Your wardrobe doesn't have items for these conditions. Try adding more clothes.</p>
-                        <button class="btn-primary" onclick="switchTab('add')">➕ Add Clothes</button>
+                        <button class="btn-primary magnetic-btn" onclick="switchTab('add')">➕ Add Clothes</button>
                     </div>
                 </div>
             </div>
@@ -457,61 +664,88 @@
         <!-- ════════════════════ TAB: STATS/INSIGHTS ════════════════════ -->
         <section class="tab-panel" id="tab-stats">
             <div class="stats-layout">
-                <div class="stats-hero glass-card">
-                    <h2>Wardrobe Insights</h2>
+                <div class="stats-hero glass-card reveal-up">
+                    <h2 class="gradient-text">Wardrobe Insights</h2>
                     <p class="card-subtitle">A breakdown of your style</p>
                     <div class="stats-grid" id="stats-grid">
-                        <div class="stat-card">
+                        <div class="stat-card tilt-card">
                             <div class="sc-icon">👕</div>
-                            <div class="sc-num" id="sc-tops">0</div>
+                            <div class="sc-num counter" id="sc-tops" data-target="0">0</div>
                             <div class="sc-label">Tops</div>
+                            <div class="stat-card-glow"></div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card tilt-card">
                             <div class="sc-icon">👖</div>
-                            <div class="sc-num" id="sc-bottoms">0</div>
+                            <div class="sc-num counter" id="sc-bottoms" data-target="0">0</div>
                             <div class="sc-label">Bottoms</div>
+                            <div class="stat-card-glow"></div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card tilt-card">
                             <div class="sc-icon">🧥</div>
-                            <div class="sc-num" id="sc-outerwear">0</div>
+                            <div class="sc-num counter" id="sc-outerwear" data-target="0">0</div>
                             <div class="sc-label">Outerwear</div>
+                            <div class="stat-card-glow"></div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card tilt-card">
                             <div class="sc-icon">👟</div>
-                            <div class="sc-num" id="sc-footwear">0</div>
+                            <div class="sc-num counter" id="sc-footwear" data-target="0">0</div>
                             <div class="sc-label">Footwear</div>
+                            <div class="stat-card-glow"></div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card tilt-card">
                             <div class="sc-icon">🎒</div>
-                            <div class="sc-num" id="sc-accessories">0</div>
+                            <div class="sc-num counter" id="sc-accessories" data-target="0">0</div>
                             <div class="sc-label">Accessories</div>
+                            <div class="stat-card-glow"></div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card tilt-card">
                             <div class="sc-icon">🎯</div>
-                            <div class="sc-num" id="sc-outfits">0</div>
+                            <div class="sc-num counter" id="sc-outfits" data-target="0">0</div>
                             <div class="sc-label">Outfits Made</div>
+                            <div class="stat-card-glow"></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="stats-row">
-                    <div class="chart-card glass-card">
+                    <div class="chart-card glass-card reveal-up">
                         <h3>By Season</h3>
                         <div class="bar-chart" id="chart-season"></div>
                     </div>
-                    <div class="chart-card glass-card">
+                    <div class="chart-card glass-card reveal-up">
                         <h3>By Formality</h3>
                         <div class="bar-chart" id="chart-formality"></div>
                     </div>
                 </div>
 
-                <div class="chart-card glass-card color-dist-card">
+                <div class="chart-card glass-card color-dist-card reveal-up">
                     <h3>Color Distribution</h3>
                     <div class="color-dist" id="color-dist"></div>
+                </div>
+
+                <!-- Donut Charts Row -->
+                <div class="stats-row reveal-up">
+                    <div class="chart-card glass-card donut-card">
+                        <h3>Category Split</h3>
+                        <div class="donut-container">
+                            <canvas id="donut-category" width="200" height="200"></canvas>
+                            <div class="donut-legend" id="donut-legend-cat"></div>
+                        </div>
+                    </div>
+                    <div class="chart-card glass-card donut-card">
+                        <h3>Season Split</h3>
+                        <div class="donut-container">
+                            <canvas id="donut-season" width="200" height="200"></canvas>
+                            <div class="donut-legend" id="donut-legend-season"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
     </main>
+
+    <!-- ═══════════════ CONFETTI CANVAS ═══════════════ -->
+    <canvas id="confetti-canvas"></canvas>
 
     <!-- ═══════════════ DELETE MODAL ═══════════════ -->
     <div class="modal-backdrop hidden" id="delete-modal">
@@ -530,6 +764,7 @@
     <div class="toast" id="toast">
         <span class="toast-icon" id="toast-icon">✓</span>
         <span class="toast-msg" id="toast-msg"></span>
+        <div class="toast-progress" id="toast-progress"></div>
     </div>
 
     <script src="app.js"></script>
